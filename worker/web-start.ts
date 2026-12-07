@@ -14,3 +14,13 @@ http
   .listen(port, () => {
     console.log(`[DM Worker] health server listening on :${port}`);
   });
+
+// Free Render instances sleep after 15 idle minutes. A request through the
+// public proxy counts as activity, so ping our own URL well inside that window.
+const publicUrl = process.env.RENDER_EXTERNAL_URL;
+if (publicUrl) {
+  setInterval(() => {
+    void fetch(`${publicUrl}/healthz`).catch(() => {});
+  }, 8 * 60_000);
+  console.log(`[DM Worker] self-ping enabled for ${publicUrl}`);
+}
