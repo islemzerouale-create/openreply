@@ -28,6 +28,7 @@
 import { MAX_COMMENT_SEND_ATTEMPTS } from "@/lib/queue/comment-delivery";
 import { hasLegacyUnconfirmedDelivery } from "@/lib/instagram/delivery-errors";
 import { prisma } from "@/lib/db/client";
+import { getBaseUrl } from "@/lib/env";
 import { getDMQueue } from "@/lib/queue/client";
 import {
   getRecentMediaComments,
@@ -273,6 +274,7 @@ async function sweepCampaign({
       // are counted in DmLog across jobs, so a sweep cannot reset the budget.
       await queue.add("process-comment", {
         instagramAccountId: account.instagramId,
+        baseUrl: getBaseUrl(),
         accountConnectionId: account.id,
         commentId: c.id,
         commentText: c.text ?? "",

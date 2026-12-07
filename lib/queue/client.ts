@@ -30,6 +30,10 @@ export interface ProcessCommentJob {
   commenterId: string;
   commenterName?: string;
   mediaId: string;
+  // The web app's public origin, captured at enqueue time. The worker renders
+  // tracked links with it, so it never has to infer the public URL from its
+  // own environment (a worker on another host may not have NEXTAUTH_URL).
+  baseUrl?: string;
   // Set when the comment came from an ad: the organic post the ad was made
   // from. Campaigns are bound to that post, so both ids have to be matched.
   originalMediaId?: string;
@@ -57,6 +61,8 @@ export interface ProcessPostbackJob {
   // How many delayed re-checks have run, counting this one. Absent on jobs
   // queued before re-checks were counted, where `followRecheck` meant one.
   followRecheckAttempt?: number;
+  // See ProcessCommentJob.baseUrl.
+  baseUrl?: string;
 }
 
 // Scheduled after the link is delivered, to send the appreciation follow-up.
@@ -78,6 +84,8 @@ export interface ProcessMessageJob {
   messageId: string;
   messageText: string;
   senderId: string;
+  // See ProcessCommentJob.baseUrl.
+  baseUrl?: string;
 }
 
 export type DmQueueJob =

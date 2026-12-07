@@ -176,10 +176,11 @@ type WorkerTrackedLink = {
 function buildLinkButtons(
   trackedLinks: WorkerTrackedLink[],
   primaryLabel: string | null,
-  recipientToken: string
+  recipientToken: string,
+  baseUrl?: string
 ): { title: string; url: string }[] {
   return trackedLinks.slice(0, 3).map((link, index) => ({
-    url: buildTrackedUrl(link.slug, undefined, recipientToken),
+    url: buildTrackedUrl(link.slug, baseUrl, recipientToken),
     title:
       (index === 0 ? primaryLabel : link.label) || link.label || "Open link",
   }));
@@ -195,7 +196,8 @@ function buildInlineLinkFallback(
   commenterName: string | null | undefined,
   trackedLinks: WorkerTrackedLink[],
   bodyText: string,
-  recipientToken: string
+  recipientToken: string,
+  baseUrl?: string
 ): string {
   const base =
     renderMessageWithTracking({
@@ -203,10 +205,11 @@ function buildInlineLinkFallback(
       commenterName,
       trackedLinks,
       recipientToken,
+      baseUrl,
     }) || bodyText;
   const extraUrls = trackedLinks
     .slice(1)
-    .map((link) => buildTrackedUrl(link.slug, undefined, recipientToken));
+    .map((link) => buildTrackedUrl(link.slug, baseUrl, recipientToken));
   return extraUrls.length > 0 ? `${base}\n${extraUrls.join("\n")}` : base;
 }
 
@@ -228,12 +231,14 @@ async function sendRevealDirectMessage({
   userId,
   commenterName,
   context,
+  baseUrl,
 }: {
   accessToken: InstagramContext;
   automation: RevealAutomation;
   userId: string;
   commenterName: string | null;
   context: string;
+  baseUrl?: string;
 }): Promise<void> {
   if (automation.trackedLinks.length === 0) {
     await sendDirectMessage({
@@ -244,6 +249,7 @@ async function sendRevealDirectMessage({
         message: automation.dmMessage,
         commenterName,
         trackedLinks: automation.trackedLinks,
+        baseUrl,
       }),
     });
     return;
@@ -259,7 +265,8 @@ async function sendRevealDirectMessage({
   const buttons = buildLinkButtons(
     automation.trackedLinks,
     automation.linkButtonLabel,
-    recipientToken
+    recipientToken,
+    baseUrl
   );
 
   try {
@@ -289,7 +296,8 @@ async function sendRevealDirectMessage({
           commenterName,
           automation.trackedLinks,
           bodyText,
-          recipientToken
+          recipientToken,
+          baseUrl
         ),
       });
     } catch (fallbackError) {
@@ -579,6 +587,7 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
           message: chosen,
           commenterName,
           trackedLinks: automation.trackedLinks,
+          baseUrl: job.data.baseUrl,
         });
         await sendCommentReply({
           context: accessToken,
@@ -784,7 +793,8 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
         const buttons = buildLinkButtons(
           automation.trackedLinks,
           automation.linkButtonLabel,
-          hashRecipientId(commenterId)
+          hashRecipientId(commenterId),
+          job.data.baseUrl
         );
 
         try {
@@ -811,7 +821,8 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
             commenterName,
             automation.trackedLinks,
             bodyText,
-            hashRecipientId(commenterId)
+            hashRecipientId(commenterId),
+            job.data.baseUrl
           );
           try {
             await sendPrivateReply({
@@ -831,6 +842,7 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
           commenterName,
           trackedLinks: automation.trackedLinks,
           recipientToken: hashRecipientId(commenterId),
+          baseUrl: job.data.baseUrl,
         });
         await sendPrivateReply({
           context: accessToken,
@@ -1294,6 +1306,7 @@ async function processPostback(job: Job<ProcessPostbackJob>): Promise<void> {
           userId: userId,
           commenterName: commenterName,
           context: "postback",
+          baseUrl: job.data.baseUrl,
         }),
     });
     if (!delivered) {
@@ -1638,6 +1651,7 @@ async function processMessage(job: Job<ProcessMessageJob>): Promise<void> {
           userId: senderId,
           commenterName: commenterName,
           context: "message trigger",
+          baseUrl: job.data.baseUrl,
         });
 
         // The link has been delivered, so the appreciation follow-up applies

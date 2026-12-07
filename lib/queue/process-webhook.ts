@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db/client';
+import { getBaseUrl } from '@/lib/env';
 import { getDMQueue, MESSAGE_JOB_NAME, POSTBACK_JOB_NAME } from '@/lib/queue/client';
 import { parseCommentEvents, parseMessageEvents, parsePostbackEvents, parseReadEvents } from '@/lib/meta/webhook';
 import { Prisma, type InstagramProvider } from '@/app/generated/prisma/client';
@@ -35,6 +36,7 @@ export async function processInstagramWebhook({ payload: incoming, provider, wor
       payload as Parameters<typeof parseCommentEvents>[0]
     );
     const queue = getDMQueue();
+    const baseUrl = getBaseUrl();
 
     for (const event of commentEvents) {
       const account = accountMap.get(event.instagramAccountId);
@@ -52,6 +54,7 @@ export async function processInstagramWebhook({ payload: incoming, provider, wor
           mediaId: event.mediaId,
           originalMediaId: event.originalMediaId,
           source: "WEBHOOK",
+          baseUrl,
         },
         {
           jobId: `comment_${event.instagramAccountId}_${event.commentId}`,
@@ -80,6 +83,7 @@ export async function processInstagramWebhook({ payload: incoming, provider, wor
           userId: event.userId,
           payload: event.payload,
           mid: event.mid,
+          baseUrl,
         },
         {
           // BullMQ forbids ":" in custom job ids, and the payload is
@@ -108,6 +112,7 @@ export async function processInstagramWebhook({ payload: incoming, provider, wor
           messageId: event.messageId,
           messageText: event.messageText,
           senderId: event.senderId,
+          baseUrl,
         },
         {
           // Message ids can contain characters BullMQ rejects in a job id (":"
@@ -171,6 +176,7 @@ export async function processInstagramWebhook({ payload: incoming, provider, wor
             userId: event.userId,
             payload: `reveal:${automation.id}`,
             fallback: true,
+            baseUrl,
           },
           {
             delay: OPENING_DM_READ_FALLBACK_DELAY_MS,

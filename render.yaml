@@ -18,3 +18,7 @@ services:
         sync: false
       - key: ENCRYPTION_KEY
         sync: false
+      # Public origin of the web app. The worker uses it for tracked links
+      # created by the polling reconciler; webhook jobs carry their own.
+      - key: NEXTAUTH_URL
+        value: https://openreply-tybersmedia.vercel.app
